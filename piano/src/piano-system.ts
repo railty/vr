@@ -176,7 +176,12 @@ const BLACK_HEIGHT = 0.018;
 const BLACK_LENGTH = 0.098;
 
 const PIANO_POS_Z = -0.46;
-const PIANO_SURFACE_Y = 0.90;
+const DEFAULT_PIANO_SURFACE_Y = 0.90;
+const MIN_PIANO_SURFACE_Y = 0.55;
+const MAX_PIANO_SURFACE_Y = 1.60;
+const HEIGHT_STEP = 0.05;
+const HEIGHT_STORAGE_KEY = 'vr-piano-surface-y';
+const EYE_TO_PIANO_OFFSET = 0.42;
 const KEY_MAX_ANGLE = 0.115; // ~6.6 degrees downward hinge rotation
 const PRESS_COOLDOWN_MS = 85;
 const DEFAULT_JOINT_RADIUS = 0.008;
@@ -263,6 +268,9 @@ export class PianoSystem extends createSystem({}) {
   private readonly audio = new PianoAudioEngine();
   private hands: Record<'left' | 'right', HandRig> | null = null;
   private pianoGroup: Group | null = null;
+  private pianoLegs: Mesh[] = [];
+  private pianoCrossbar: Mesh | null = null;
+  private pianoSurfaceY = DEFAULT_PIANO_SURFACE_Y;
   private keys: PianoKey[] = [];
   private keyByMidi = new Map<number, PianoKey>();
   private keyMeshes: Mesh[] = [];
@@ -295,6 +303,7 @@ export class PianoSystem extends createSystem({}) {
   // HUD references
   private lastNoteEl: { setProperties: (p: Record<string, unknown>) => void } | null = null;
   private sampleStatusEl: { setProperties: (p: Record<string, unknown>) => void } | null = null;
+  private heightValueEl: { setProperties: (p: Record<string, unknown>) => void } | null = null;
   private modeValueEl: { setProperties: (p: Record<string, unknown>) => void } | null = null;
   private statusTextEl: { setProperties: (p: Record<string, unknown>) => void } | null = null;
   private sustainLabelEl: { setProperties: (p: Record<string, unknown>) => void } | null = null;
@@ -329,10 +338,51 @@ export class PianoSystem extends createSystem({}) {
     this.updateHud('DESKTOP');
   }
 
+  private loadSavedHeight(): number {
+    try {
+      const raw = window.localStorage.getItem(HEIGHT_STORAGE_KEY);
+      if (raw) {
+        const parsed = parseFloat(raw);
+        if (Number.isFinite(parsed)) {
+          return Math.min(MAX_PIANO_SURFACE_Y, Math.max(MIN_PIANO_SURFACE_Y, parsed));
+        }
+      }
+    } catch {
+      // Ignore storage errors (private browsing / restricted context)
+    }
+    return DEFAULT_PIANO_SURFACE_Y;
+  }
+
+  private setPianoHeight(nextY: number): void {
+    const clamped = Math.min(MAX_PIANO_SURFACE_Y, Math.max(MIN_PIANO_SURFACE_Y, nextY));
+    const rounded = Math.round(clamped * 100) / 100;
+    this.pianoSurfaceY = rounded;
+    if (this.pianoGroup) {
+      this.pianoGroup.position.y = rounded;
+    }
+    // Keep stand legs anchored cleanly to the floor (y = 0)
+    const keybedBottomOffset = WHITE_HEIGHT / 2 + 0.055;
+    const legHeight = Math.max(0.1, rounded - keybedBottomOffset);
+    for (const leg of this.pianoLegs) {
+      leg.scale.y = legHeight;
+      leg.position.y = -keybedBottomOffset - legHeight / 2;
+    }
+    if (this.pianoCrossbar) {
+      this.pianoCrossbar.position.y = -rounded + Math.min(0.24, legHeight * 0.32);
+    }
+    this.heightValueEl?.setProperties({ text: `${rounded.toFixed(2)}m` });
+    try {
+      window.localStorage.setItem(HEIGHT_STORAGE_KEY, rounded.toFixed(2));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   private buildPiano(): void {
+    this.pianoSurfaceY = this.loadSavedHeight();
     const group = new Group();
     group.name = 'vr-grand-piano';
-    group.position.set(0, PIANO_SURFACE_Y, PIANO_POS_Z);
+    group.position.set(0, this.pianoSurfaceY, PIANO_POS_Z);
     this.world.scene.add(group);
     this.pianoGroup = group;
 
@@ -404,21 +454,24 @@ export class PianoSystem extends createSystem({}) {
     frontTrim.position.set(0, -WHITE_HEIGHT / 2 - 0.006, WHITE_LENGTH / 2 + 0.022);
     group.add(frontTrim);
 
-    // Sturdy angled piano stand legs down to the floor (y = 0)
-    const legHeight = PIANO_SURFACE_Y - WHITE_HEIGHT / 2 - keybedThickness;
-    const legGeo = new BoxGeometry(0.042, legHeight, 0.048);
+    // Sturdy piano stand legs scaled dynamically so they always touch the floor (y = 0)
+    const unitLegGeo = new BoxGeometry(0.042, 1, 0.048);
     const legX = caseWidth / 2 - 0.065;
+    this.pianoLegs = [];
     for (const lx of [-legX, legX]) {
-      const leg = new Mesh(legGeo, caseMat);
-      leg.position.set(lx, -WHITE_HEIGHT / 2 - keybedThickness - legHeight / 2, -0.025);
+      const leg = new Mesh(unitLegGeo, caseMat);
+      leg.position.set(lx, -0.5, -0.025);
       group.add(leg);
+      this.pianoLegs.push(leg);
     }
     const crossbar = new Mesh(
       new BoxGeometry(legX * 2, 0.034, 0.034),
       caseMat,
     );
-    crossbar.position.set(0, -PIANO_SURFACE_Y + 0.24, -0.025);
+    crossbar.position.set(0, -this.pianoSurfaceY + 0.24, -0.025);
     group.add(crossbar);
+    this.pianoCrossbar = crossbar;
+    this.setPianoHeight(this.pianoSurfaceY);
 
     // Subtle music desk backing plate
     const musicDesk = new Mesh(
@@ -768,15 +821,30 @@ export class PianoSystem extends createSystem({}) {
 
     this.lastNoteEl = panel.getElementById('last-note') ?? null;
     this.sampleStatusEl = panel.getElementById('sample-status') ?? null;
+    this.heightValueEl = panel.getElementById('height-value') ?? null;
     this.modeValueEl = panel.getElementById('mode-value') ?? null;
     this.statusTextEl = panel.getElementById('status-text') ?? null;
     this.sustainLabelEl = panel.getElementById('sustain-label') ?? null;
     this.demoLabelEl = panel.getElementById('demo-label') ?? null;
     this.bonesLabelEl = panel.getElementById('bones-label') ?? null;
 
+    this.heightValueEl?.setProperties({ text: `${this.pianoSurfaceY.toFixed(2)}m` });
+
     const sustainButton = panel.getElementById('sustain-button');
     const demoButton = panel.getElementById('demo-button');
     const bonesButton = panel.getElementById('bones-button');
+    const heightDownButton = panel.getElementById('height-down-button');
+    const heightUpButton = panel.getElementById('height-up-button');
+    const fitHeightButton = panel.getElementById('fit-height-button');
+
+    const lowerPiano = () => this.setPianoHeight(this.pianoSurfaceY - HEIGHT_STEP);
+    const raisePiano = () => this.setPianoHeight(this.pianoSurfaceY + HEIGHT_STEP);
+    const fitPianoHeight = () => {
+      const headY = this.world.camera.position.y;
+      if (Number.isFinite(headY) && headY > 0.6) {
+        this.setPianoHeight(headY - EYE_TO_PIANO_OFFSET);
+      }
+    };
 
     const toggleSustain = () => {
       void this.audio.unlock();
@@ -815,11 +883,17 @@ export class PianoSystem extends createSystem({}) {
     sustainButton?.addEventListener('click', toggleSustain);
     demoButton?.addEventListener('click', toggleDemo);
     bonesButton?.addEventListener('click', toggleBones);
+    heightDownButton?.addEventListener('click', lowerPiano);
+    heightUpButton?.addEventListener('click', raisePiano);
+    fitHeightButton?.addEventListener('click', fitPianoHeight);
 
     this.cleanupFuncs.push(
       () => sustainButton?.removeEventListener('click', toggleSustain),
       () => demoButton?.removeEventListener('click', toggleDemo),
       () => bonesButton?.removeEventListener('click', toggleBones),
+      () => heightDownButton?.removeEventListener('click', lowerPiano),
+      () => heightUpButton?.removeEventListener('click', raisePiano),
+      () => fitHeightButton?.removeEventListener('click', fitPianoHeight),
       this.world.visibilityState.subscribe((state) => {
         if (state !== VisibilityState.NonImmersive) {
           void this.audio.unlock();
@@ -1111,7 +1185,7 @@ export class PianoSystem extends createSystem({}) {
   private updateRigFromDemo(rig: HandRig, t: number): void {
     const mirror = rig.side === 'left' ? -1 : 1;
     const baseX = mirror * 0.145 + Math.sin(t * 0.7) * 0.03;
-    const baseY = PIANO_SURFACE_Y + 0.068 + Math.sin(t * 1.8) * 0.012;
+    const baseY = this.pianoSurfaceY + 0.068 + Math.sin(t * 1.8) * 0.012;
     const baseZ = PIANO_POS_Z + 0.105;
 
     // Oriented palm-down gently poised above the piano keys

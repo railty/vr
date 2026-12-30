@@ -1,0 +1,18 @@
+{
+  "name": "VR Arcade Lobby",
+  "short_name": "VR Arcade",
+  "description": "Multi-room WebXR portal with Whac-A-Mole VR, Hand Joint Visualizer, and VR Grand Piano.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
