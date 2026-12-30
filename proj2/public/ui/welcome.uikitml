@@ -1,0 +1,148 @@
+<!--
+  Whac-A-Mole VR Arcade Scoreboard & Control Panel.
+  Uses Horizon UIKitML kit components (Panel, Button, ButtonIcon, ButtonLabel).
+-->
+<style>
+  .panel-root {
+    flex-direction: column;
+    width: 480px;
+  }
+
+  .panel-content {
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px;
+  }
+
+  .eyebrow {
+    color: #f5d90a;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+  }
+
+  .heading {
+    color: #fafaf7;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 38px;
+  }
+
+  .stats-row {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 4px;
+    margin-bottom: 4px;
+  }
+
+  .stat-card {
+    flex-direction: column;
+    flex-grow: 1;
+    padding: 10px;
+    border-radius: 12px;
+    background-color: #242731;
+    align-items: center;
+  }
+
+  .stat-label {
+    color: #9ba3b4;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+  }
+
+  .stat-value {
+    color: #fafaf7;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 30px;
+  }
+
+  .stat-gold {
+    color: #ffd54a;
+  }
+
+  .stat-time {
+    color: #6ee7b7;
+  }
+
+  .stat-combo {
+    color: #f472b6;
+  }
+
+  .status {
+    color: #dddfe3;
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .legend {
+    color: #9ba3b4;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .buttons-row {
+    flex-direction: row;
+    gap: 10px;
+    margin-left: 24px;
+    margin-right: 24px;
+    margin-bottom: 24px;
+  }
+
+  .button {
+    flex-grow: 1;
+    justify-content: center;
+  }
+
+  .button-label {
+    transform-translate-y: 1px;
+  }
+</style>
+<Panel class="panel-root">
+  <div class="panel-content">
+    <div class="eyebrow">QUEST 2 WEBXR ARCADE</div>
+    <div class="heading">Whac-A-Mole VR</div>
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">SCORE</div>
+        <div id="score-value" class="stat-value stat-gold">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">TIME</div>
+        <div id="time-value" class="stat-value stat-time">45</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">COMBO</div>
+        <div id="combo-value" class="stat-value stat-combo">x1</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">BEST</div>
+        <div id="best-value" class="stat-value">0</div>
+      </div>
+    </div>
+    <div id="status-text" class="status">Press Start to play! Swing mallets or click moles.</div>
+    <div class="legend">Brown +1  |  Gold +3  |  Bomb -2</div>
+  </div>
+  <div class="buttons-row">
+    <Button id="start-button" class="button">
+      <ButtonIcon>
+        <Play></Play>
+      </ButtonIcon>
+      <ButtonLabel id="start-label" class="button-label">Start Game</ButtonLabel>
+    </Button>
+    <Button id="xr-button" class="button">
+      <ButtonIcon>
+        <RectangleGoggles></RectangleGoggles>
+      </ButtonIcon>
+      <ButtonLabel class="button-label">Enter XR</ButtonLabel>
+    </Button>
+    <Button id="exit-button" class="button" style="display: none">
+      <ButtonIcon>
+        <LogIn></LogIn>
+      </ButtonIcon>
+      <ButtonLabel class="button-label">Exit VR</ButtonLabel>
+    </Button>
+  </div>
+</Panel>

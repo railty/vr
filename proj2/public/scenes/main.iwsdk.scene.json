@@ -1,0 +1,95 @@
+{
+  "version": "iwsdk.scene.v1",
+  "units": "meters",
+  "components": {
+    "com.iwsdk.components.DomeGradient": {
+      "sky": [0.11, 0.14, 0.28, 1],
+      "equator": [0.22, 0.19, 0.38, 1],
+      "ground": [0.12, 0.11, 0.18, 1],
+      "elevationDeg": 24,
+      "azimuthDeg": -31,
+      "dither": true
+    },
+    "com.iwsdk.components.IBLGradient": {
+      "sky": [0.62, 0.65, 0.9, 1],
+      "equator": [0.76, 0.72, 0.85, 1],
+      "ground": [0.35, 0.32, 0.42, 1],
+      "intensity": 0.42
+    }
+  },
+  "environment": {
+    "toneMapping": "aces",
+    "exposure": 1.15,
+    "shadows": true,
+    "shadowMapType": "pcf"
+  },
+  "resources": {},
+  "nodes": [
+    {
+      "id": "studio-floor",
+      "name": "Arcade Floor",
+      "framingRole": "support",
+      "content": {
+        "type": "asset",
+        "asset": "studio-floor",
+        "receiveShadow": true
+      },
+      "components": {
+        "DomeFade": {
+          "start": 4,
+          "end": 12
+        }
+      }
+    },
+    {
+      "id": "welcome-panel",
+      "name": "Scoreboard Panel",
+      "content": {
+        "type": "asset",
+        "asset": "welcome-panel"
+      },
+      "transform": {
+        "position": [0, 1.72, -1.85],
+        "rotationDeg": [5, 0, 0],
+        "scale": 0.27
+      },
+      "components": {
+        "PokeInteractable": {},
+        "RayInteractable": {}
+      }
+    },
+    {
+      "id": "key-light",
+      "name": "Key Light",
+      "transform": {
+        "position": [-1.8, 5.5, 2.2],
+        "rotationDeg": [-54, -18, 0]
+      },
+      "components": {
+        "DirectionalLight": {
+          "color": [1, 0.96, 0.88, 1],
+          "intensity": 2.0,
+          "castShadow": true,
+          "shadowMapSize": "1024",
+          "shadowCameraSize": 4,
+          "shadowCameraNear": 1,
+          "shadowCameraFar": 16,
+          "shadowRadius": 4,
+          "shadowBias": -0.0004,
+          "shadowNormalBias": 0.02
+        }
+      }
+    },
+    {
+      "id": "fill-light",
+      "name": "Fill Light",
+      "components": {
+        "HemisphereLight": {
+          "skyColor": [0.95, 0.95, 1.0, 1],
+          "groundColor": [0.55, 0.45, 0.35, 1],
+          "intensity": 1.35
+        }
+      }
+    }
+  ]
+}

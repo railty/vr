@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+site-dist/
+
+# IWSDK local state / cache
+.iwsdk/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Separate nested git repo (excluded so it stays independent)
+proj1/

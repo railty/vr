@@ -1,0 +1,13 @@
+{
+  "name": "vr-arcade-lobby",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-site.mjs",
+    "build:ci": "node scripts/build-site.mjs --install"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

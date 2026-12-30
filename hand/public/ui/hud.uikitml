@@ -1,0 +1,170 @@
+<!--
+  Quest 2 WebXR Hand Joint Visualizer HUD Panel.
+  Uses Horizon UIKitML kit components (Panel, Button, ButtonIcon, ButtonLabel).
+-->
+<style>
+  .panel-root {
+    flex-direction: column;
+    width: 520px;
+  }
+
+  .panel-content {
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px;
+  }
+
+  .eyebrow {
+    color: #38bdf8;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+  }
+
+  .heading {
+    color: #fafaf7;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 36px;
+  }
+
+  .stats-row {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 4px;
+    margin-bottom: 4px;
+  }
+
+  .stat-card {
+    flex-direction: column;
+    flex-grow: 1;
+    padding: 10px;
+    border-radius: 12px;
+    background-color: #1e293b;
+    align-items: center;
+  }
+
+  .stat-label {
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+  }
+
+  .stat-value {
+    color: #fafaf7;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 28px;
+  }
+
+  .stat-left {
+    color: #38bdf8;
+  }
+
+  .stat-right {
+    color: #a78bfa;
+  }
+
+  .stat-mode {
+    color: #06d6a0;
+  }
+
+  .status {
+    color: #e2e8f0;
+    font-size: 17px;
+    line-height: 23px;
+  }
+
+  .legend-row {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  .legend-chip {
+    font-size: 12px;
+    font-weight: 700;
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    border-radius: 8px;
+    background-color: #0f172a;
+  }
+
+  .c-wrist { color: #e2e8f0; }
+  .c-thumb { color: #ff6b6b; }
+  .c-index { color: #ffd166; }
+  .c-middle { color: #06d6a0; }
+  .c-ring { color: #38bdf8; }
+  .c-pinky { color: #a78bfa; }
+
+  .buttons-row {
+    flex-direction: row;
+    gap: 8px;
+    margin-left: 24px;
+    margin-right: 24px;
+    margin-bottom: 24px;
+  }
+
+  .button {
+    flex-grow: 1;
+    justify-content: center;
+  }
+
+  .button-label {
+    transform-translate-y: 1px;
+  }
+</style>
+<Panel class="panel-root">
+  <div class="panel-content">
+    <div class="eyebrow">QUEST 2 WEBXR HAND TRACKER</div>
+    <div class="heading">Hand Joint Visualizer</div>
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">LEFT HAND</div>
+        <div id="left-count" class="stat-value stat-left">25/25</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">RIGHT HAND</div>
+        <div id="right-count" class="stat-value stat-right">25/25</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">MODE</div>
+        <div id="mode-value" class="stat-value stat-mode">DEMO</div>
+      </div>
+    </div>
+    <div id="status-text" class="status">Showing animated 25-joint demo hands.</div>
+    <div class="legend-row">
+      <div class="legend-chip c-wrist">Wrist</div>
+      <div class="legend-chip c-thumb">Thumb</div>
+      <div class="legend-chip c-index">Index</div>
+      <div class="legend-chip c-middle">Middle</div>
+      <div class="legend-chip c-ring">Ring</div>
+      <div class="legend-chip c-pinky">Pinky</div>
+    </div>
+  </div>
+  <div class="buttons-row">
+    <Button id="bones-button" class="button">
+      <ButtonLabel id="bones-label" class="button-label">Hide Bones</ButtonLabel>
+    </Button>
+    <Button id="demo-button" class="button">
+      <ButtonLabel id="demo-label" class="button-label">Demo Hands</ButtonLabel>
+    </Button>
+    <Button id="xr-button" class="button">
+      <ButtonIcon>
+        <RectangleGoggles></RectangleGoggles>
+      </ButtonIcon>
+      <ButtonLabel class="button-label">Enter XR</ButtonLabel>
+    </Button>
+    <Button id="exit-button" class="button" style="display: none">
+      <ButtonIcon>
+        <LogIn></LogIn>
+      </ButtonIcon>
+      <ButtonLabel class="button-label">Exit VR</ButtonLabel>
+    </Button>
+  </div>
+</Panel>

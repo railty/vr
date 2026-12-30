@@ -1,0 +1,22 @@
+{
+  "title": "VR Arcade Lobby",
+  "subtitle": "Pick a WebXR room to launch on Meta Quest or desktop.",
+  "rooms": [
+    {
+      "id": "proj2",
+      "title": "Whac-A-Mole VR",
+      "path": "./proj2/",
+      "tag": "GAME",
+      "accent": "#f5d90a",
+      "description": "Fast-paced arcade mole-bashing game with mallets, combos, gold moles, and bombs."
+    },
+    {
+      "id": "hand",
+      "title": "Hand Joint Visualizer",
+      "path": "./hand/",
+      "tag": "LAB",
+      "accent": "#38bdf8",
+      "description": "Displays all 25 tracked WebXR hand joints per hand, bone links, wrist axes, and live pinch distance."
+    }
+  ]
+}

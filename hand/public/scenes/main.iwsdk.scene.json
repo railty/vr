@@ -1,0 +1,71 @@
+{
+  "version": "iwsdk.scene.v1",
+  "units": "meters",
+  "components": {
+    "com.iwsdk.components.DomeGradient": {
+      "sky": [0.06, 0.09, 0.16, 1],
+      "equator": [0.1, 0.14, 0.24, 1],
+      "ground": [0.04, 0.05, 0.09, 1],
+      "elevationDeg": 24,
+      "azimuthDeg": -30,
+      "dither": true
+    },
+    "com.iwsdk.components.IBLGradient": {
+      "sky": [0.58, 0.68, 0.92, 1],
+      "equator": [0.64, 0.72, 0.86, 1],
+      "ground": [0.28, 0.32, 0.42, 1],
+      "intensity": 0.45
+    }
+  },
+  "environment": {
+    "toneMapping": "aces",
+    "exposure": 1.15,
+    "shadows": false
+  },
+  "resources": {},
+  "nodes": [
+    {
+      "id": "hud-panel",
+      "name": "Hand Tracking HUD",
+      "content": {
+        "type": "asset",
+        "asset": "hud-panel"
+      },
+      "transform": {
+        "position": [0, 1.58, -1.25],
+        "rotationDeg": [8, 0, 0],
+        "scale": 0.24
+      },
+      "components": {
+        "PokeInteractable": {},
+        "RayInteractable": {}
+      }
+    },
+    {
+      "id": "key-light",
+      "name": "Key Light",
+      "transform": {
+        "position": [-1.5, 4.5, 2.5],
+        "rotationDeg": [-50, -16, 0]
+      },
+      "components": {
+        "DirectionalLight": {
+          "color": [1, 0.97, 0.92, 1],
+          "intensity": 1.9,
+          "castShadow": false
+        }
+      }
+    },
+    {
+      "id": "fill-light",
+      "name": "Fill Light",
+      "components": {
+        "HemisphereLight": {
+          "skyColor": [0.9, 0.95, 1.0, 1],
+          "groundColor": [0.35, 0.4, 0.5, 1],
+          "intensity": 1.4
+        }
+      }
+    }
+  ]
+}

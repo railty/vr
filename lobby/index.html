@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>VR Arcade Lobby</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="bg-grid" aria-hidden="true"></div>
+    <main class="container">
+      <header class="header">
+        <div class="eyebrow">WEBXR MULTI-ROOM PORTAL</div>
+        <h1 id="lobby-title">VR Arcade Lobby</h1>
+        <p id="lobby-subtitle" class="subtitle">
+          Pick a WebXR room to launch on Meta Quest or desktop.
+        </p>
+      </header>
+
+      <section id="rooms-grid" class="rooms-grid" aria-label="Available VR rooms">
+        <!-- Populated from ./rooms.json -->
+      </section>
+
+      <footer class="footer">
+        <span>Tip: On Meta Quest, open this page in Quest Browser and click <strong>Enter XR</strong> inside each room.</span>
+      </footer>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
