@@ -214,25 +214,88 @@ const PC_KEY_TO_MIDI: Record<string, number> = {
   l: 74,
 };
 
-interface DemoStep {
+interface SongNote {
   readonly midi: number;
-  readonly duration: number;
+  readonly duration: number; // seconds for Demo playback
+  readonly label: string; // short label under the note head
 }
 
-// Gentle C-major melody motif played when user toggles "Play Demo"
-const DEMO_MELODY: readonly DemoStep[] = [
-  { midi: 60, duration: 0.42 }, // C4
-  { midi: 64, duration: 0.42 }, // E4
-  { midi: 67, duration: 0.42 }, // G4
-  { midi: 72, duration: 0.65 }, // C5
-  { midi: 71, duration: 0.42 }, // B4
-  { midi: 67, duration: 0.42 }, // G4
-  { midi: 69, duration: 0.42 }, // A4
-  { midi: 65, duration: 0.42 }, // F4
-  { midi: 64, duration: 0.42 }, // E4
-  { midi: 62, duration: 0.42 }, // D4
-  { midi: 60, duration: 0.85 }, // C4
+interface SheetSong {
+  readonly title: string;
+  readonly subtitle: string;
+  readonly notes: readonly SongNote[];
+}
+
+const SHEET_SONGS: readonly SheetSong[] = [
+  {
+    title: 'Ode to Joy',
+    subtitle: 'Beethoven  |  C Major',
+    notes: [
+      { midi: 64, duration: 0.42, label: 'E4' },
+      { midi: 64, duration: 0.42, label: 'E4' },
+      { midi: 65, duration: 0.42, label: 'F4' },
+      { midi: 67, duration: 0.42, label: 'G4' },
+      { midi: 67, duration: 0.42, label: 'G4' },
+      { midi: 65, duration: 0.42, label: 'F4' },
+      { midi: 64, duration: 0.42, label: 'E4' },
+      { midi: 62, duration: 0.42, label: 'D4' },
+      { midi: 60, duration: 0.42, label: 'C4' },
+      { midi: 60, duration: 0.42, label: 'C4' },
+      { midi: 62, duration: 0.42, label: 'D4' },
+      { midi: 64, duration: 0.42, label: 'E4' },
+      { midi: 64, duration: 0.58, label: 'E4' },
+      { midi: 62, duration: 0.28, label: 'D4' },
+      { midi: 62, duration: 0.80, label: 'D4' },
+    ],
+  },
+  {
+    title: 'Twinkle Twinkle Little Star',
+    subtitle: 'Traditional  |  C Major',
+    notes: [
+      { midi: 60, duration: 0.42, label: 'C4' },
+      { midi: 60, duration: 0.42, label: 'C4' },
+      { midi: 67, duration: 0.42, label: 'G4' },
+      { midi: 67, duration: 0.42, label: 'G4' },
+      { midi: 69, duration: 0.42, label: 'A4' },
+      { midi: 69, duration: 0.42, label: 'A4' },
+      { midi: 67, duration: 0.78, label: 'G4' },
+      { midi: 65, duration: 0.42, label: 'F4' },
+      { midi: 65, duration: 0.42, label: 'F4' },
+      { midi: 64, duration: 0.42, label: 'E4' },
+      { midi: 64, duration: 0.42, label: 'E4' },
+      { midi: 62, duration: 0.42, label: 'D4' },
+      { midi: 62, duration: 0.42, label: 'D4' },
+      { midi: 60, duration: 0.82, label: 'C4' },
+    ],
+  },
+  {
+    title: 'Happy Birthday',
+    subtitle: 'Traditional  |  C Major',
+    notes: [
+      { midi: 60, duration: 0.30, label: 'C4' },
+      { midi: 60, duration: 0.22, label: 'C4' },
+      { midi: 62, duration: 0.48, label: 'D4' },
+      { midi: 60, duration: 0.48, label: 'C4' },
+      { midi: 65, duration: 0.48, label: 'F4' },
+      { midi: 64, duration: 0.80, label: 'E4' },
+      { midi: 60, duration: 0.30, label: 'C4' },
+      { midi: 60, duration: 0.22, label: 'C4' },
+      { midi: 62, duration: 0.48, label: 'D4' },
+      { midi: 60, duration: 0.48, label: 'C4' },
+      { midi: 67, duration: 0.48, label: 'G4' },
+      { midi: 65, duration: 0.85, label: 'F4' },
+    ],
+  },
 ];
+
+// Diatonic staff step relative to C4 (Middle C = 0, D4 = 1, E4 = 2, F4 = 3, ...)
+const SEMITONE_TO_DIATONIC = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6] as const;
+
+function midiToStaffStep(midi: number): number {
+  const octave = Math.floor(midi / 12) - 1;
+  const semi = midi % 12;
+  return (octave - 4) * 7 + SEMITONE_TO_DIATONIC[semi];
+}
 
 interface PianoKey {
   midi: number;
@@ -280,6 +343,12 @@ export class PianoSystem extends createSystem({}) {
   private demoStepIndex = 0;
   private demoStepTimer = 0;
   private activeDemoMidi: number | null = null;
+  private currentSongIndex = 0;
+  private sheetNoteIndex = 0;
+  private sheetCanvas: HTMLCanvasElement | null = null;
+  private sheetCtx: CanvasRenderingContext2D | null = null;
+  private sheetTexture: CanvasTexture | null = null;
+  private sheetMesh: Mesh | null = null;
   private lastNoteLabel = '--';
   private elapsed = 0;
   private hudTimer = 0;
@@ -309,6 +378,7 @@ export class PianoSystem extends createSystem({}) {
   private sustainLabelEl: { setProperties: (p: Record<string, unknown>) => void } | null = null;
   private demoLabelEl: { setProperties: (p: Record<string, unknown>) => void } | null = null;
   private bonesLabelEl: { setProperties: (p: Record<string, unknown>) => void } | null = null;
+  private songLabelEl: { setProperties: (p: Record<string, unknown>) => void } | null = null;
 
   init(): void {
     const grid = new GridHelper(8, 32, 0x334155, 0x1e293b);
@@ -473,14 +543,8 @@ export class PianoSystem extends createSystem({}) {
     this.pianoCrossbar = crossbar;
     this.setPianoHeight(this.pianoSurfaceY);
 
-    // Subtle music desk backing plate
-    const musicDesk = new Mesh(
-      new BoxGeometry(keyboardWidth * 0.62, 0.14, 0.012),
-      caseMat,
-    );
-    musicDesk.position.set(0, 0.135, -WHITE_LENGTH / 2 - 0.055);
-    musicDesk.rotation.x = -0.22;
-    group.add(musicDesk);
+    // Floating music sheet screen (replaces the opaque dark music rack)
+    this.buildMusicSheetDisplay(group, keyboardWidth);
 
     // Build all 37 keys with back-hinge pivots
     const whiteGeo = new BoxGeometry(WHITE_WIDTH, WHITE_HEIGHT, WHITE_LENGTH);
@@ -608,6 +672,188 @@ export class PianoSystem extends createSystem({}) {
       this.keys.push(key);
       this.keyByMidi.set(midi, key);
       this.keyMeshes.push(mesh);
+    }
+  }
+
+  private buildMusicSheetDisplay(group: Group, keyboardWidth: number): void {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 320;
+    const ctx = canvas.getContext('2d');
+    const texture = new CanvasTexture(canvas);
+    this.sheetCanvas = canvas;
+    this.sheetCtx = ctx;
+    this.sheetTexture = texture;
+
+    const sheetWidth = Math.max(0.68, keyboardWidth * 0.98);
+    const sheetHeight = sheetWidth * (canvas.height / canvas.width);
+
+    const mat = new MeshBasicMaterial({
+      map: texture,
+      transparent: false,
+    });
+    const mesh = new Mesh(new BoxGeometry(sheetWidth, sheetHeight, 0.004), mat);
+    mesh.position.set(0, 0.21, -WHITE_LENGTH / 2 - 0.13);
+    mesh.rotation.x = -0.18;
+    mesh.name = 'music-sheet-screen';
+    group.add(mesh);
+    this.sheetMesh = mesh;
+
+    this.renderMusicSheet();
+  }
+
+  private renderMusicSheet(): void {
+    const ctx = this.sheetCtx;
+    const canvas = this.sheetCanvas;
+    if (!ctx || !canvas) return;
+
+    const w = canvas.width;
+    const h = canvas.height;
+    const song = SHEET_SONGS[this.currentSongIndex];
+    const notes = song.notes;
+
+    // Clean warm ivory sheet paper background
+    ctx.fillStyle = '#faf8f2';
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle crisp frame border
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
+
+    // Top accent bar
+    ctx.fillStyle = '#c9a24b';
+    ctx.fillRect(9, 9, w - 18, 8);
+
+    // Title & metadata
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 30px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(song.title, 34, 28);
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 18px sans-serif';
+    ctx.fillText(song.subtitle, 34, 65);
+
+    ctx.fillStyle = '#0284c7';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${Math.min(this.sheetNoteIndex + 1, notes.length)} / ${notes.length}`, w - 34, 32);
+
+    // 5-line musical staff (treble clef)
+    const staffLeft = 36;
+    const staffRight = w - 36;
+    const staffBottomY = 214; // E4 line
+    const lineSpacing = 22;
+
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2.5;
+    for (let i = 0; i < 5; i++) {
+      const y = staffBottomY - i * lineSpacing;
+      ctx.beginPath();
+      ctx.moveTo(staffLeft, y);
+      ctx.lineTo(staffRight, y);
+      ctx.stroke();
+    }
+
+    // Treble clef symbol
+    ctx.fillStyle = '#1e293b';
+    ctx.font = '106px serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('𝄞', staffLeft + 4, staffBottomY - lineSpacing * 2 + 8);
+
+    // Draw notes across the staff
+    const noteStartX = staffLeft + 108;
+    const usableW = staffRight - noteStartX - 24;
+    const stepX = usableW / Math.max(1, notes.length - 1);
+
+    for (let i = 0; i < notes.length; i++) {
+      const note = notes[i];
+      const nx = notes.length === 1 ? noteStartX : noteStartX + i * stepX;
+      // E4 is staff step 2 -> bottom line (staffBottomY). Each diatonic step is lineSpacing/2.
+      const diatonicStep = midiToStaffStep(note.midi);
+      const ny = staffBottomY - (diatonicStep - 2) * (lineSpacing / 2);
+
+      const isCurrent = i === this.sheetNoteIndex;
+      const isPlayed = i < this.sheetNoteIndex;
+
+      // Measure bar line every 4 notes
+      if (i > 0 && i % 4 === 0) {
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(nx - stepX * 0.5, staffBottomY - 4 * lineSpacing);
+        ctx.lineTo(nx - stepX * 0.5, staffBottomY);
+        ctx.stroke();
+      }
+
+      // Highlight column behind the active note to play next
+      if (isCurrent) {
+        ctx.fillStyle = 'rgba(2, 132, 199, 0.16)';
+        ctx.fillRect(nx - 24, staffBottomY - 4 * lineSpacing - 24, 48, 4 * lineSpacing + 86);
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(nx - 24, staffBottomY - 4 * lineSpacing - 24, 48, 4 * lineSpacing + 86);
+      }
+
+      // Ledger line for Middle C (C4 = step 0)
+      if (diatonicStep <= 0) {
+        ctx.strokeStyle = isCurrent ? '#0284c7' : '#334155';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(nx - 17, staffBottomY + lineSpacing);
+        ctx.lineTo(nx + 17, staffBottomY + lineSpacing);
+        ctx.stroke();
+      }
+
+      // Note head (tilted ellipse)
+      ctx.save();
+      ctx.translate(nx, ny);
+      ctx.rotate(-0.28);
+      ctx.fillStyle = isCurrent ? '#0284c7' : isPlayed ? '#94a3b8' : '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 12.5, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Stem
+      ctx.strokeStyle = isCurrent ? '#0284c7' : isPlayed ? '#94a3b8' : '#0f172a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      if (diatonicStep >= 6) {
+        ctx.moveTo(nx - 11, ny);
+        ctx.lineTo(nx - 11, ny + 54);
+      } else {
+        ctx.moveTo(nx + 11, ny);
+        ctx.lineTo(nx + 11, ny - 54);
+      }
+      ctx.stroke();
+
+      // Note letter label below the staff
+      ctx.fillStyle = isCurrent ? '#0284c7' : isPlayed ? '#94a3b8' : '#334155';
+      ctx.font = isCurrent ? 'bold 21px sans-serif' : '600 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(note.label, nx, staffBottomY + 42);
+    }
+
+    // Double bar line at the end
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(staffRight - 9, staffBottomY - 4 * lineSpacing);
+    ctx.lineTo(staffRight - 9, staffBottomY);
+    ctx.stroke();
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(staffRight, staffBottomY - 4 * lineSpacing);
+    ctx.lineTo(staffRight, staffBottomY);
+    ctx.stroke();
+
+    if (this.sheetTexture) {
+      this.sheetTexture.needsUpdate = true;
     }
   }
 
@@ -827,15 +1073,28 @@ export class PianoSystem extends createSystem({}) {
     this.sustainLabelEl = panel.getElementById('sustain-label') ?? null;
     this.demoLabelEl = panel.getElementById('demo-label') ?? null;
     this.bonesLabelEl = panel.getElementById('bones-label') ?? null;
+    this.songLabelEl = panel.getElementById('song-label') ?? null;
 
     this.heightValueEl?.setProperties({ text: `${this.pianoSurfaceY.toFixed(2)}m` });
 
     const sustainButton = panel.getElementById('sustain-button');
     const demoButton = panel.getElementById('demo-button');
     const bonesButton = panel.getElementById('bones-button');
+    const songButton = panel.getElementById('song-button');
     const heightDownButton = panel.getElementById('height-down-button');
     const heightUpButton = panel.getElementById('height-up-button');
     const fitHeightButton = panel.getElementById('fit-height-button');
+
+    const cycleSong = () => {
+      this.currentSongIndex = (this.currentSongIndex + 1) % SHEET_SONGS.length;
+      this.sheetNoteIndex = 0;
+      this.demoStepIndex = 0;
+      this.demoStepTimer = 0;
+      this.songLabelEl?.setProperties({
+        text: `Sheet: ${SHEET_SONGS[this.currentSongIndex].title.split(' ')[0]}`,
+      });
+      this.renderMusicSheet();
+    };
 
     const lowerPiano = () => this.setPianoHeight(this.pianoSurfaceY - HEIGHT_STEP);
     const raisePiano = () => this.setPianoHeight(this.pianoSurfaceY + HEIGHT_STEP);
@@ -883,6 +1142,7 @@ export class PianoSystem extends createSystem({}) {
     sustainButton?.addEventListener('click', toggleSustain);
     demoButton?.addEventListener('click', toggleDemo);
     bonesButton?.addEventListener('click', toggleBones);
+    songButton?.addEventListener('click', cycleSong);
     heightDownButton?.addEventListener('click', lowerPiano);
     heightUpButton?.addEventListener('click', raisePiano);
     fitHeightButton?.addEventListener('click', fitPianoHeight);
@@ -891,6 +1151,7 @@ export class PianoSystem extends createSystem({}) {
       () => sustainButton?.removeEventListener('click', toggleSustain),
       () => demoButton?.removeEventListener('click', toggleDemo),
       () => bonesButton?.removeEventListener('click', toggleBones),
+      () => songButton?.removeEventListener('click', cycleSong),
       () => heightDownButton?.removeEventListener('click', lowerPiano),
       () => heightUpButton?.removeEventListener('click', raisePiano),
       () => fitHeightButton?.removeEventListener('click', fitPianoHeight),
@@ -902,12 +1163,22 @@ export class PianoSystem extends createSystem({}) {
     );
   }
 
-  private triggerKeySound(key: PianoKey, velocity: number): void {
+  private triggerKeySound(key: PianoKey, velocity: number, fromDemo = false): void {
     const nowMs = performance.now();
     if (nowMs - key.lastTriggerMs < PRESS_COOLDOWN_MS) return;
     key.lastTriggerMs = nowMs;
     this.lastNoteLabel = key.label;
     this.audio.noteOn(key.midi, velocity);
+
+    // Advance the interactive music sheet when the player presses the highlighted note
+    if (!fromDemo) {
+      const song = SHEET_SONGS[this.currentSongIndex];
+      const expected = song.notes[this.sheetNoteIndex];
+      if (expected && expected.midi === key.midi) {
+        this.sheetNoteIndex = (this.sheetNoteIndex + 1) % song.notes.length;
+        this.renderMusicSheet();
+      }
+    }
   }
 
   private releaseKeyIfIdle(key: PianoKey): void {
@@ -994,16 +1265,20 @@ export class PianoSystem extends createSystem({}) {
       this.activeDemoMidi = null;
     }
 
-    const step = DEMO_MELODY[this.demoStepIndex];
+    const song = SHEET_SONGS[this.currentSongIndex];
+    const step = song.notes[this.demoStepIndex];
     const key = this.keyByMidi.get(step.midi);
     if (key) {
       key.isPressedByDemo = true;
-      this.triggerKeySound(key, 0.8);
+      this.triggerKeySound(key, 0.8, true);
       this.activeDemoMidi = step.midi;
     }
 
+    this.sheetNoteIndex = this.demoStepIndex;
+    this.renderMusicSheet();
+
     this.demoStepTimer = step.duration;
-    this.demoStepIndex = (this.demoStepIndex + 1) % DEMO_MELODY.length;
+    this.demoStepIndex = (this.demoStepIndex + 1) % song.notes.length;
   }
 
   private clearHandKeyFlags(): void {

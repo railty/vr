@@ -32,7 +32,7 @@
         "asset": "hud-panel"
       },
       "transform": {
-        "position": [0, 1.38, -0.92],
+        "position": [0, 1.48, -0.92],
         "rotationDeg": [10, 0, 0],
         "scale": 0.20
       },

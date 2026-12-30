@@ -136,6 +136,9 @@
     <Button id="fit-height-button" class="button">
       <ButtonLabel class="button-label">Fit Height</ButtonLabel>
     </Button>
+    <Button id="song-button" class="button">
+      <ButtonLabel id="song-label" class="button-label">Sheet: Ode</ButtonLabel>
+    </Button>
   </div>
   <div class="buttons-row buttons-row-last">
     <Button id="sustain-button" class="button">
