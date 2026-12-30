@@ -17,6 +17,14 @@
       "tag": "LAB",
       "accent": "#38bdf8",
       "description": "Displays all 25 tracked WebXR hand joints per hand, bone links, wrist axes, and live pinch distance."
+    },
+    {
+      "id": "piano",
+      "title": "VR Grand Piano",
+      "path": "./piano/",
+      "tag": "MUSIC",
+      "accent": "#c9a24b",
+      "description": "3-octave room piano playable with tracked fingertips, mouse, or keyboard using real Salamander Grand Piano samples."
     }
   ]
 }

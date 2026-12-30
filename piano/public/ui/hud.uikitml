@@ -1,0 +1,140 @@
+<!--
+  Quest WebXR Grand Piano HUD Panel.
+  Uses Horizon UIKitML kit components (Panel, Button, ButtonIcon, ButtonLabel).
+-->
+<style>
+  .panel-root {
+    flex-direction: column;
+    width: 560px;
+  }
+
+  .panel-content {
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px;
+  }
+
+  .eyebrow {
+    color: #c9a24b;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+  }
+
+  .heading {
+    color: #fafaf7;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 36px;
+  }
+
+  .stats-row {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 4px;
+    margin-bottom: 4px;
+  }
+
+  .stat-card {
+    flex-direction: column;
+    flex-grow: 1;
+    padding: 10px;
+    border-radius: 12px;
+    background-color: #1e293b;
+    align-items: center;
+  }
+
+  .stat-label {
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+  }
+
+  .stat-value {
+    color: #fafaf7;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 28px;
+  }
+
+  .stat-note {
+    color: #38bdf8;
+  }
+
+  .stat-samples {
+    color: #f5d90a;
+  }
+
+  .stat-mode {
+    color: #06d6a0;
+  }
+
+  .status {
+    color: #e2e8f0;
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .buttons-row {
+    flex-direction: row;
+    gap: 8px;
+    margin-left: 24px;
+    margin-right: 24px;
+    margin-bottom: 24px;
+  }
+
+  .button {
+    flex-grow: 1;
+    justify-content: center;
+  }
+
+  .button-label {
+    transform-translate-y: 1px;
+  }
+</style>
+<Panel class="panel-root">
+  <div class="panel-content">
+    <div class="eyebrow">SALAMANDER GRAND PIANO - WEBXR</div>
+    <div class="heading">Hand-Tracked VR Piano</div>
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">LAST NOTE</div>
+        <div id="last-note" class="stat-value stat-note">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">SAMPLES</div>
+        <div id="sample-status" class="stat-value stat-samples">0/13</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">MODE</div>
+        <div id="mode-value" class="stat-value stat-mode">DESKTOP</div>
+      </div>
+    </div>
+    <div id="status-text" class="status">Click any key, press A-L (C4-D5) / Z-M (C3-B3), or click Play Demo.</div>
+  </div>
+  <div class="buttons-row">
+    <Button id="sustain-button" class="button">
+      <ButtonLabel id="sustain-label" class="button-label">Sustain: ON</ButtonLabel>
+    </Button>
+    <Button id="demo-button" class="button">
+      <ButtonLabel id="demo-label" class="button-label">Play Demo</ButtonLabel>
+    </Button>
+    <Button id="bones-button" class="button">
+      <ButtonLabel id="bones-label" class="button-label">Hide Bones</ButtonLabel>
+    </Button>
+    <Button id="xr-button" class="button">
+      <ButtonIcon>
+        <RectangleGoggles></RectangleGoggles>
+      </ButtonIcon>
+      <ButtonLabel class="button-label">Enter XR</ButtonLabel>
+    </Button>
+    <Button id="exit-button" class="button" style="display: none">
+      <ButtonIcon>
+        <LogIn></LogIn>
+      </ButtonIcon>
+      <ButtonLabel class="button-label">Exit VR</ButtonLabel>
+    </Button>
+  </div>
+</Panel>
