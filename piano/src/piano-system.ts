@@ -25,6 +25,7 @@ import {
   VisibilityState,
 } from '@iwsdk/core';
 import { PianoAudioEngine } from './piano-audio.js';
+import { PianoCatController } from './piano-cat.js';
 
 /**
  * All 25 standard WebXR XRHandJoint names (in anatomical order).
@@ -218,6 +219,7 @@ interface SongNote {
   readonly midi: number;
   readonly duration: number; // seconds for Demo playback
   readonly label: string; // short label under the note head
+  readonly meowAfter?: boolean; // trigger a cat meow right after this note
 }
 
 interface SheetSong {
@@ -227,6 +229,48 @@ interface SheetSong {
 }
 
 const SHEET_SONGS: readonly SheetSong[] = [
+  {
+    title: "Happy & You Know It",
+    subtitle: "If You're Happy and You Know It  |  F Major",
+    notes: [
+      // "If you're hap-py and you know it, clap your hands!" (meow!)
+      { midi: 60, duration: 0.20, label: 'C4' },
+      { midi: 60, duration: 0.20, label: 'C4' },
+      { midi: 65, duration: 0.36, label: 'F4' },
+      { midi: 65, duration: 0.20, label: 'F4' },
+      { midi: 65, duration: 0.20, label: 'F4' },
+      { midi: 65, duration: 0.36, label: 'F4' },
+      { midi: 65, duration: 0.20, label: 'F4' },
+      { midi: 65, duration: 0.20, label: 'F4' },
+      { midi: 64, duration: 0.24, label: 'E4' },
+      { midi: 65, duration: 0.24, label: 'F4' },
+      { midi: 67, duration: 0.95, label: 'G4', meowAfter: true },
+      // "If you're hap-py and you know it, clap your hands!" (meow!)
+      { midi: 60, duration: 0.20, label: 'C4' },
+      { midi: 60, duration: 0.20, label: 'C4' },
+      { midi: 67, duration: 0.36, label: 'G4' },
+      { midi: 67, duration: 0.20, label: 'G4' },
+      { midi: 67, duration: 0.20, label: 'G4' },
+      { midi: 67, duration: 0.36, label: 'G4' },
+      { midi: 67, duration: 0.20, label: 'G4' },
+      { midi: 67, duration: 0.20, label: 'G4' },
+      { midi: 65, duration: 0.24, label: 'F4' },
+      { midi: 67, duration: 0.24, label: 'G4' },
+      { midi: 69, duration: 0.95, label: 'A4', meowAfter: true },
+      // "If you're hap-py and you know it, then your face will sure-ly show it"
+      { midi: 69, duration: 0.20, label: 'A4' },
+      { midi: 69, duration: 0.20, label: 'A4' },
+      { midi: 70, duration: 0.34, label: 'Bb4' },
+      { midi: 70, duration: 0.20, label: 'Bb4' },
+      { midi: 70, duration: 0.20, label: 'Bb4' },
+      { midi: 70, duration: 0.34, label: 'Bb4' },
+      { midi: 70, duration: 0.20, label: 'Bb4' },
+      { midi: 70, duration: 0.20, label: 'Bb4' },
+      { midi: 69, duration: 0.26, label: 'A4' },
+      { midi: 67, duration: 0.26, label: 'G4' },
+      { midi: 65, duration: 0.72, label: 'F4' },
+    ],
+  },
   {
     title: 'Ode to Joy',
     subtitle: 'Beethoven  |  C Major',
@@ -329,10 +373,13 @@ function midiToLabel(midi: number): string {
 
 export class PianoSystem extends createSystem({}) {
   private readonly audio = new PianoAudioEngine();
+  private cat: PianoCatController | null = null;
+  private readonly tmpCamPos = new Vector3();
   private hands: Record<'left' | 'right', HandRig> | null = null;
   private pianoGroup: Group | null = null;
   private pianoLegs: Mesh[] = [];
   private pianoCrossbar: Mesh | null = null;
+  private pianoBackBoard: Mesh | null = null;
   private pianoSurfaceY = DEFAULT_PIANO_SURFACE_Y;
   private keys: PianoKey[] = [];
   private keyByMidi = new Map<number, PianoKey>();
@@ -397,6 +444,13 @@ export class PianoSystem extends createSystem({}) {
 
     this.buildPiano();
 
+    this.cat = new PianoCatController(
+      this.world.scene,
+      PIANO_POS_Z - WHITE_LENGTH / 2 - 0.03,
+      this.pianoSurfaceY,
+    );
+    this.cat.preload();
+
     const leftRig = this.createHandRig('left');
     const rightRig = this.createHandRig('right');
     this.world.scene.add(leftRig.root);
@@ -427,6 +481,7 @@ export class PianoSystem extends createSystem({}) {
     const clamped = Math.min(MAX_PIANO_SURFACE_Y, Math.max(MIN_PIANO_SURFACE_Y, nextY));
     const rounded = Math.round(clamped * 100) / 100;
     this.pianoSurfaceY = rounded;
+    this.cat?.setPianoSurfaceY(rounded);
     if (this.pianoGroup) {
       this.pianoGroup.position.y = rounded;
     }
@@ -439,6 +494,10 @@ export class PianoSystem extends createSystem({}) {
     }
     if (this.pianoCrossbar) {
       this.pianoCrossbar.position.y = -rounded + Math.min(0.24, legHeight * 0.32);
+    }
+    if (this.pianoBackBoard) {
+      this.pianoBackBoard.scale.y = legHeight;
+      this.pianoBackBoard.position.y = -keybedBottomOffset - legHeight / 2;
     }
     this.heightValueEl?.setProperties({ text: `${rounded.toFixed(2)}m` });
     try {
@@ -541,6 +600,15 @@ export class PianoSystem extends createSystem({}) {
     crossbar.position.set(0, -this.pianoSurfaceY + 0.24, -0.025);
     group.add(crossbar);
     this.pianoCrossbar = crossbar;
+
+    // Solid opaque back board between the two legs (hides the cat before it jumps!)
+    const backBoard = new Mesh(
+      new BoxGeometry(legX * 2, 1, 0.028),
+      caseMat,
+    );
+    backBoard.position.set(0, -0.5, -0.035);
+    group.add(backBoard);
+    this.pianoBackBoard = backBoard;
     this.setPianoHeight(this.pianoSurfaceY);
 
     // Floating music sheet screen (replaces the opaque dark music rack)
@@ -1172,9 +1240,13 @@ export class PianoSystem extends createSystem({}) {
 
     // Advance the interactive music sheet when the player presses the highlighted note
     if (!fromDemo) {
+      this.cat?.onUserNotePlayed(key.midi);
       const song = SHEET_SONGS[this.currentSongIndex];
       const expected = song.notes[this.sheetNoteIndex];
       if (expected && expected.midi === key.midi) {
+        if (expected.meowAfter) {
+          this.cat?.meow();
+        }
         this.sheetNoteIndex = (this.sheetNoteIndex + 1) % song.notes.length;
         this.renderMusicSheet();
       }
@@ -1245,6 +1317,12 @@ export class PianoSystem extends createSystem({}) {
     // 3. Animate key hinges and pressed glow
     this.updateKeyVisuals(delta);
 
+    // 3b. Animate surprise tabby cat (hidden until 20 user notes played)
+    if (this.cat) {
+      this.world.camera.getWorldPosition(this.tmpCamPos);
+      this.cat.update(delta, this.tmpCamPos);
+    }
+
     // 4. Refresh HUD text periodically
     if (this.hudTimer >= 0.08) {
       this.hudTimer = 0;
@@ -1271,6 +1349,9 @@ export class PianoSystem extends createSystem({}) {
     if (key) {
       key.isPressedByDemo = true;
       this.triggerKeySound(key, 0.8, true);
+      if (step.meowAfter) {
+        this.cat?.meow();
+      }
       this.activeDemoMidi = step.midi;
     }
 
